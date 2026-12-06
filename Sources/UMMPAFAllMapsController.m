@@ -8,6 +8,7 @@
 //
 
 #import "UMMPAFAllMapsController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPConcentration.h"
 #import "UMMPIsiXSupport.h"
 
@@ -62,7 +63,7 @@
 		[arterialButton setEnabled:YES];
 		[tissueButton setEnabled:YES];
 		[self drawSelectedROIRecs];
-		[[controller drawer] open];
+		[[UMMPMainWindowController sharedController] openPerfusionChart];   // IsiX port: only on the Perfusion tab
 	}
 }
 
@@ -92,7 +93,7 @@
 	if (!recordsExist) {
 		[arterialButton setEnabled:NO];
 		[tissueButton setEnabled:NO];
-		[[controller drawer] close];
+		[[UMMPMainWindowController sharedController] closePerfusionChart];
 	}
 }
 

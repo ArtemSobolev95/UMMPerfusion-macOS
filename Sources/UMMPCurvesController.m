@@ -3,6 +3,7 @@
 //
 
 #import "UMMPCurvesController.h"
+#import "UMMPMainWindowController.h"
 #import "GRChartView.h"
 #import "GRAxes.h"
 #import "GRDataSet.h"
@@ -201,8 +202,12 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
 - (void)showForViewer:(ViewerController *)viewer
 {
     [self setViewer:viewer];
-    [self showWindow:nil];
-    [[self window] makeKeyAndOrderFront:nil];
+    [[UMMPMainWindowController sharedController] showTab:UMMPTabCurves];   // IsiX port: a tab of the UMMPerfusion window
+}
+
+- (void)prepareForViewer:(ViewerController *)viewer
+{
+    [self setViewer:viewer];
 }
 
 - (void)setViewer:(ViewerController *)viewer
@@ -227,7 +232,7 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
 
 - (void)roisChanged:(NSNotification *)note
 {
-    if (!_viewer || ![[self window] isVisible] || _refreshPending) return;
+    if (!_viewer || ![UMMPHostWindow(self) isVisible] || _refreshPending) return;
     _refreshPending = YES;
     [self performSelector:@selector(deferredRefresh) withObject:nil afterDelay:0.15];
 }
@@ -452,7 +457,7 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
     if (![_curves count]) { NSBeep(); return; }
     NSSavePanel *panel = [NSSavePanel savePanel];
     [panel setNameFieldStringValue:@"UMMPerfusion time curves.csv"];
-    [panel beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse result) {
+    [panel beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK) return;
         NSMutableString *csv = [NSMutableString string];
         [csv appendFormat:@"# Viewer: \"%@\"\n# Curves: %@, baseline frames %d\n",

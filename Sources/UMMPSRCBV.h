@@ -144,7 +144,7 @@ static inline ViewerController *UMMPSRCBVCreateMap(PluginFilter *filter, ViewerC
     double standard[UMMP_SRCBV_LANDMARKS], unit, lm[UMMP_SRCBV_LANDMARKS];
     BOOL fromNAWM; int n = 0, nawm = 0;
     if (!UMMPSRCBVCalibration(standard, &unit, &fromNAWM, &n, &nawm)) {
-        if (error) *error = @"No sRCBV calibration yet: add calibration cases in DSC Tools first.";
+        if (error) *error = @"No sRCBV calibration yet: add calibration cases in UMMPerfusion › Parameters first.";
         return nil;
     }
     if (!UMMPSRCBVMapLandmarks(map, lm)) {

@@ -36,14 +36,14 @@ To remove it: delete ~/Library/Application Support/Horos/Plugins/UMMPerfusion.os
 QUICK START (DSC, brain tumour)
 -------------------------------
 1. Open the 4D DSC series.
-2. Plugins > Image Filters > UMMPerfusion DSC Tools: draw a small ROI on an MCA branch (or use
+2. UMMPerfusion, Parameters tab: draw a small ROI on an MCA branch (or use
    "Find AIF Voxels on Current Slice" on a slice through the MCAs), then "Check AIF".
-3. Plugins > Image Filters > UMMPerfusion: Fast Deconvolution, tracer T2*-DSC, choose the arterial ROI,
+3. UMMPerfusion, DSC/DCE Perfusion tab: Fast Deconvolution, tracer T2*-DSC, choose the arterial ROI,
    set the baseline (red line in the chart) to end just before the signal drops, Generate.
    Maps: Plasma Flow (CBF), Volume of Distribution (CBV), Mean Transit Time, Leakage K2.
    Pixels that could not be computed (no signal, outside the brain mask) are -1.
 4. On the CBV map: draw a reference ROI in contralateral normal-appearing white matter.
-   In DSC Tools choose it as the reference, Measure, "Create Normalized Map" (rCBV), draw
+   In the Parameters tab choose it as the reference, Measure, "Create Normalized Map" (rCBV), draw
    lesion ROIs, Measure again, "Export CSV".
 
 Checks: Δt in the panel's chart matches the temporal resolution; grey matter about 2-3x
@@ -53,7 +53,7 @@ white matter on the CBV map. Console.app, filter "UMMP", shows timing, mask and 
 QUICK START (DCE, modified Tofts)
 --------------------------------
 1. Open the 4D T1-weighted DCE series (spoiled gradient echo: VIBE, THRIVE, LAVA, FLASH).
-2. DSC Tools > Calculation options > "Fit input": "Concentration, fixed pre-contrast T1"
+2. UMMPerfusion, Parameters tab > Calculation options > "Fit input": "Concentration, fixed pre-contrast T1"
    (or "T1 map" with a T1 map open in another viewer). The line below shows TR, flip angle
    and field strength from the header; empty fields use the defaults shown.
 3. Image filters > UMMPerfusion: Modified Tofts pixel map, arterial ROI in a large artery
@@ -68,7 +68,7 @@ QUICK START (ΔT1 and tumour burden)
 -----------------------------------
 1. Open the pre- and post-contrast 3D T1 (same sequence and slices) and, for step 4, the rCBV
    map (rCBV normalised to NAWM, from step 4 above).
-2. Plugins > Image Filters > UMMPerfusion ΔT1 & Tumour Burden. Section 1: choose Pre and Post,
+2. UMMPerfusion, ΔT1 tab. Section 1: choose Pre and Post,
    "Create ΔT1 Map" (post is aligned onto pre and shading-corrected automatically).
 3. Draw ROIs around the lesion / resection bed (ΔT1 map, pre or post series; Grow Region 3D
    works), section 2 "Measure Enhancing in ROIs" (enhancing = ΔT1 > 0.2 by default).
@@ -76,7 +76,7 @@ QUICK START (ΔT1 and tumour burden)
 5. Colour overlay on the post-contrast T1; "Save Current Measurement" for the follow-up table.
 Thresholds are starting points from the literature, not validated for your protocol.
 
-Options (DSC Tools): brain mask, leakage correction and oSVD are on by default; first-pass
+Options (Parameters tab): brain mask, leakage correction and oSVD are on by default; first-pass
 blood volume and clamping of zero-signal frames are off.
 
 Details of all changes: CHANGES.md.

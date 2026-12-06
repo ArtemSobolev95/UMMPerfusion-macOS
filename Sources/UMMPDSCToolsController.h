@@ -17,5 +17,6 @@
 
 + (UMMPDSCToolsController *)sharedController;
 - (void)showForViewer:(ViewerController *)viewer filter:(UMMPerfusionFilter *)filter;
+- (void)prepareForViewer:(ViewerController *)viewer filter:(UMMPerfusionFilter *)filter;   // IsiX port: without showing the tab
 
 @end

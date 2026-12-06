@@ -8,6 +8,7 @@
 //
 
 #import "UMMPAlgorithmController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPFastDeconvolutionController.h"
 #import "UMMPPanelController.h"
 #import "UMMPReportChart.h"
@@ -361,7 +362,7 @@ static void UMMPTrace(NSString *format, ...)
         [venousButton setEnabled:YES];
 		[tissueButton setEnabled:YES];
 		[self drawSelectedROIRecs];
-		[[controller drawer] open];
+		[[UMMPMainWindowController sharedController] openPerfusionChart];   // IsiX port: only on the Perfusion tab
 	}
 }
 
@@ -404,7 +405,7 @@ static void UMMPTrace(NSString *format, ...)
 		[arterialButton setEnabled:NO];
         [venousButton setEnabled:NO];
 		[tissueButton setEnabled:NO];
-		[[controller drawer] close];
+		[[UMMPMainWindowController sharedController] closePerfusionChart];
 	}
 }
 
@@ -422,7 +423,7 @@ static void UMMPTrace(NSString *format, ...)
 		[arterialButton setEnabled:NO];
         [venousButton setEnabled:NO];
 		[tissueButton setEnabled:NO];
-		[[controller drawer] close];
+		[[UMMPMainWindowController sharedController] closePerfusionChart];
 	}
 }
 

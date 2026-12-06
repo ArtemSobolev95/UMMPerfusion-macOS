@@ -186,6 +186,16 @@ void convolute(double *vector1, double *vector2, double *time, unsigned length, 
 }
 
 
+
+// IsiX port: a time axis that does not increase (frame times missing: all 0, or NaN) makes the
+// convolution non-finite; mpfit then returns the start values for every pixel (identical maps).
+static int ummpTimeAxisValid(const double *time, int m)
+{
+    if (!time || m < 2) return 0;
+    for (int i = 1; i < m; i++) if (!(time[i] > time[i-1])) return 0;
+    return 1;
+}
+
 double getLinearInterpolatedAIFValueForTimepoint(float *aif, double *time, int length, double timepoint){
     double interpolatedValue = 0.0;
     double slope = 0.0;
@@ -557,6 +567,12 @@ int singleInletModifiedTofts(int m, int n, double *p, double *dy, double **dvec,
 
 int fitSingleInletCompartment(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *tissue, double *curveFit, double *pf, double *vd, double *mt, double *akaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*pf = NAN; *vd = NAN; *mt = NAN; *akaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
 	//double p[] = {0.3, 0.02};			/* Initial conditions */            
 	double perror[2];					/* Returned parameter errors */     
 	mp_par pars[2];						/* Parameter constraints */
@@ -624,6 +640,12 @@ int fitSingleInletCompartment(int m, double  *p, int *fixed, int *limited, doubl
 
 int fitSingleInletExchange(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *tissue, double *curveFit, double *pf, double *pv, double *mt, double *imt, double *iv, double *ef, double *per, double *akaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*pf = NAN; *pv = NAN; *mt = NAN; *imt = NAN; *iv = NAN; *ef = NAN; *per = NAN; *akaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
 	//double p[] = {0.3, 0.02, 2.0/3, 0.1};	/* Initial conditions */            
 	double perror[4];						/* Returned parameter errors */     
 	mp_par pars[4];							/* Parameter constraints */
@@ -715,6 +737,12 @@ int fitSingleInletExchange(int m, double  *p, int *fixed, int *limited, double *
 
 int fitSingleInletFiltration(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *tissue, double *curveFit, double *pf, double *pv, double *mt, double *imt, double *iv, double *ef, double *per, double *correctedAkaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*pf = NAN; *pv = NAN; *mt = NAN; *imt = NAN; *iv = NAN; *ef = NAN; *per = NAN; *correctedAkaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
 	
 	
 	//double p[] = {0.3, 120.0/6000, 2.0/3, 0.09};	/* Initial conditions */
@@ -810,6 +838,12 @@ int fitSingleInletFiltration(int m, double  *p, int *fixed, int *limited, double
 
 int fitSingleInletUptake(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *tissue, double *curveFit, double *pf, double *pv, double *mt, double *ef, double *per, double *correctedAkaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*pf = NAN; *pv = NAN; *mt = NAN; *ef = NAN; *per = NAN; *correctedAkaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
 	
     //double p[] = {0.1, 120.0/6000.0, 12.0/132.0};	/* Initial conditions */            
 	double perror[3];                               /* Returned parameter errors */     
@@ -887,6 +921,12 @@ int fitSingleInletUptake(int m, double  *p, int *fixed, int *limited, double *li
 
 int fitDoubleInletUptake(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *vif, float *tissue, double *curveFit, double *af, double *vf, double *ve, double *ki, double *aDelayTime, double *vDelayTime,double *fi, double *fa, double *te, double *correctedAkaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*af = NAN; *vf = NAN; *ve = NAN; *ki = NAN; *aDelayTime = NAN; *vDelayTime = NAN; *fi = NAN; *fa = NAN; *te = NAN; *correctedAkaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
     //double p[] = {0.3, 0.02, 2.0/3, 0.1};	/* Initial conditions */
 	double perror[6];						/* Returned parameter errors */
 	mp_par pars[6];							/* Parameter constraints */
@@ -979,6 +1019,12 @@ int fitDoubleInletUptake(int m, double  *p, int *fixed, int *limited, double *li
 
 int fitSingleInletModifiedTofts(int m, double  *p, int *fixed, int *limited, double *limits, int maxiterations, int maxFunctionEvaluation, double *time, float *aif, float *tissue, double *curveFit, double *pv, double *imt, double *iv, double *per, double *akaikeError, double *chiSquare, double *xError)
 {
+	// IsiX port: no usable frame times -> not computed (was: start values in every pixel)
+	if (!ummpTimeAxisValid(time, m)) {
+		*pv = NAN; *imt = NAN; *iv = NAN; *per = NAN; *akaikeError = NAN; *chiSquare = NAN;
+		for (int ummpI = 0; ummpI < m; ummpI++) curveFit[ummpI] = NAN;
+		return -1;
+	}
 	//double p[] = {0.3, 2.0/3, 12.0/6000};	/* Initial conditions */
 	double perror[3];						/* Returned parameter errors */     
 	mp_par pars[3];							/* Parameter constraints */

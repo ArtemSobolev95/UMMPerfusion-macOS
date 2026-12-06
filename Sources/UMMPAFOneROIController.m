@@ -8,6 +8,7 @@
 //
 
 #import "UMMPAFOneROIController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPConcentration.h"
 
 
@@ -61,7 +62,7 @@
 		[arterialButton setEnabled:YES];
 		[tissueButton setEnabled:YES];
 		[self drawSelectedROIRecs];
-		[[controller drawer] open];
+		[[UMMPMainWindowController sharedController] openPerfusionChart];   // IsiX port: only on the Perfusion tab
 	}
 }
 
@@ -91,7 +92,7 @@
 	if (!recordsExist) {
 		[arterialButton setEnabled:NO];
 		[tissueButton setEnabled:NO];
-		[[controller drawer] close];
+		[[UMMPMainWindowController sharedController] closePerfusionChart];
 	}
 }
 
@@ -349,7 +350,7 @@
     // IsiX port: DCE signal to concentration (DSC Tools, DCE concentration)
     if (tracer <= 1) {
         NSString *concSummary = nil, *concError = UMMPConcPrepare(vc, &concSummary);
-        if (concError) { NSRunAlertPanel(@"DCE concentration", @"%@", @"OK", nil, nil, concError); return; }
+        if (concError) { [vc endWaitWindow: waitWindow]; NSRunAlertPanel(@"DCE concentration", @"%@", @"OK", nil, nil, concError); return; }  // IsiX port: close "Calculating..." first (it stayed open forever and could hide the alert)
         NSLog(@"UMMPerfusion DCE %@", concSummary);
     } else UMMPConc.mode = 0;
 	n = stop-start;

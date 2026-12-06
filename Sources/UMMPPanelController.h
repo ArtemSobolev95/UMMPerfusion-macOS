@@ -278,4 +278,6 @@ enum {
 - (void)setContent:(NSNotification *)notification;
 
 
++ (BOOL)isOpen;   // IsiX port
+
 @end

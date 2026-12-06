@@ -8,6 +8,7 @@
 //
 
 #import "UMMPPanelController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPRoiList.h"
 #import "UMMPPrefController.h"
 #import "UMMPFastDeconvolutionController.h"
@@ -56,6 +57,12 @@ BOOL pluginClose = true;
 #pragma mark -
 #pragma mark init and dealloc
 
+// IsiX port: whether a panel is open (one at a time)
++ (BOOL)isOpen
+{
+    return !pluginClose;
+}
+
 - (id)initWithFilter:(UMMPerfusionFilter*)aFilter andViewer:(ViewerController*)aViewerController
 {
     // opens the PlugIn only if the UMMPerfusion Panel is not already open
@@ -78,6 +85,9 @@ BOOL pluginClose = true;
         NSString *name = [[[NSBundle bundleForClass:[self class]] infoDictionary] valueForKey:@"CFBundleName"];
         NSString *version = [[[NSBundle bundleForClass:[self class]] infoDictionary] valueForKey:@"CFBundleShortVersionString"];
         [[self window] setTitle:[NSString stringWithFormat:@"%@ %@", name, version]];
+        // IsiX port: the panel's views are shown in the "DSC/DCE Perfusion" tab of the UMMPerfusion window
+        [[self window] orderOut:nil];
+        [[UMMPMainWindowController sharedController] attachPerfusionPanel:self];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(setContent:) name:NSWindowWillCloseNotification object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(setContent:) name:OsirixCloseViewerNotification object:viewerController];
         
@@ -93,6 +103,30 @@ BOOL pluginClose = true;
         time = (double*)calloc([viewerController maxMovieIndex]-1, sizeof(double));
         dTime = (double*)calloc([viewerController maxMovieIndex]-1, sizeof(double));
         interpolation = [self calculateTime];
+        {   // IsiX port: warn instead of fitting against a time axis of zeros
+            int ummpN = [viewerController maxMovieIndex]-1;
+            BOOL ummpTimesOK = (ummpN >= 1);
+            for (int ummpI = 0; ummpI < ummpN; ummpI++)
+                if (!(time[ummpI] > (ummpI ? time[ummpI-1] : 0.0))) { ummpTimesOK = NO; break; }
+            double ummpPhase = [[[[NSUserDefaults standardUserDefaults] persistentDomainForName:@"com.osirix.UMMPerfusion.DSC"] objectForKey:@"phaseSeconds"] doubleValue];
+            if (!ummpTimesOK && ummpPhase > 0) {
+                // Seconds per phase entered in DSC Tools: a regular time axis.
+                for (int ummpI = 0; ummpI < ummpN; ummpI++) { time[ummpI] = (ummpI + 1) * ummpPhase; dTime[ummpI] = ummpPhase; }
+                min = max = deltaT = ummpPhase;
+                [timeArray release]; timeArray = nil;
+                [dTimeArray release]; dTimeArray = nil;
+                [self ummpCompleteTimeRepresentations];
+                interpolation = NO;
+                NSLog(@"UMMP: no frame times in the headers; using %.3f s per phase from Parameters", ummpPhase);
+            } else if (!ummpTimesOK) {
+                NSLog(@"UMMP: no increasing frame times in the DICOM headers; DCE fits cannot be computed");
+                NSRunAlertPanel(@"UMMPerfusion: frame times missing",
+                                @"The time of each phase could not be read from the DICOM headers (Trigger Time / Acquisition Time). "
+                                @"DSC values would be scaled wrongly and DCE model maps cannot be computed (pixels −1).\n\n"
+                                @"Enter the temporal resolution in UMMPerfusion › Parameters › “Seconds per phase”, then close and reopen the UMMPerfusion window.",
+                                @"OK", nil, nil);
+            }
+        }
         
         //check for presets or preferences in current version
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -242,6 +276,7 @@ BOOL pluginClose = true;
 {
     
     if ([notification object] == [self window]) {
+        [[UMMPMainWindowController sharedController] perfusionPanelWillClose:self];   // IsiX port
         int i;
         int counter = [cmControllerList count];
         for (i=0; i<counter; i++)
@@ -328,9 +363,9 @@ BOOL pluginClose = true;
 - (IBAction)pushPrefButton:(id)sender
 {
     NSWindow *prefWindow = [prefController window];
-    if (![prefWindow isVisible]) {
-        [prefWindow makeKeyAndOrderFront:sender];
-    }
+    // IsiX port: same level as the floating UMMPerfusion window, else it opens behind it
+    [prefWindow setLevel:NSFloatingWindowLevel];
+    [prefWindow makeKeyAndOrderFront:sender];
 }
 
 - (IBAction)pushGenerateButton:(id)sender
@@ -826,8 +861,8 @@ BOOL pluginClose = true;
     [algorithmController selectUserPreset];
 	[[self window] setContentSize:_panelSize];
     [chart setNeedsDisplay:YES];
-	[[self window] setContentView:[[[NSView alloc] initWithFrame:[view frame]] autorelease]];
-	[[self window] setContentView:view];
+    // IsiX port: shown in the first tab of the UMMPerfusion window instead of this panel
+    [[UMMPMainWindowController sharedController] setPerfusionView:view size:_panelSize];
     algorithmIsChoosed = YES;
     
     [algorithmController drawSelectedROIRecs];
@@ -960,6 +995,28 @@ BOOL pluginClose = true;
     {
         printf( "Manufacturer: GE MEDICAL SYSTEMS\n" );
         [self calculateTimeUsingTriggerTimeWithDecimalCorrection:1000.0];
+        // IsiX port: many GE multiphase series (e.g. LAVA / LAVA Flex Mph) have no Trigger Time
+        // (0018,1060), or the same value in every phase: all frame times were 0, every DCE fit
+        // stayed at its start values (identical pixels) and Δt fell back to 1 s. Use Acquisition Time.
+        // Use Trigger Time only if it increases from every phase to the next; some GE series (e.g. LAVA
+        // Flex Mph) have it in some phases only, which gave zero steps (Δt 0 -> every DCE fit failed and
+        // returned its start values: identical pixels). Otherwise use Acquisition Time.
+        {
+            int ummpN = [viewerController maxMovieIndex]-1;
+            BOOL ummpIncreasing = (ummpN >= 1);
+            NSMutableString *ummpList = [NSMutableString string];
+            for (int ummpI = 0; ummpI < ummpN; ummpI++) {
+                [ummpList appendFormat:@"%s%.3f", ummpI ? " " : "", time[ummpI]];
+                if (!(time[ummpI] > (ummpI ? time[ummpI-1] : 0.0))) ummpIncreasing = NO;
+            }
+            NSLog(@"UMMP: GE Trigger Time phase times (s): %@", ummpList);
+            if (!ummpIncreasing) {
+                NSLog(@"UMMP: GE Trigger Time is missing or not increasing in every phase; using Acquisition Time (0008,0032)");
+                [timeArray release]; timeArray = nil;
+                [dTimeArray release]; dTimeArray = nil;
+                [self calculateTimeUsingAcquisitionTime2D];
+            }
+        }
     }
     
     else if ([manufacturerVal isEqualToString:@"Philips Medical Systems"])
@@ -1335,6 +1392,11 @@ static double UMMPElapsedSeconds(double a, double b)
     
     NSLog(@"UMMP: acquisition times -> dt min %.4f s, max %.4f s, deltaT %.4f s, total %.3f s",
           min, max, deltaT, time[n-1]);
+    {   // IsiX port: the time of every phase (first slice), for checking the timing of a series
+        NSMutableString *list = [NSMutableString string];
+        for (i = 0; i < n; i++) [list appendFormat:@"%s%.2f", i ? " " : "", time[i]];
+        NSLog(@"UMMP: phase times (s after phase 1, first slice): %@", list);
+    }
 }
 
 // IsiX port: the ROI-based controllers read timeArray, the others the time C array; some timing
