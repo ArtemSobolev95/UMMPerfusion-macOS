@@ -15,5 +15,6 @@
 
 + (UMMPCurvesController *)sharedController;
 - (void)showForViewer:(ViewerController *)viewer;
+- (void)prepareForViewer:(ViewerController *)viewer;   // IsiX port: sets the viewer without showing the tab
 
 @end

@@ -6,7 +6,7 @@ report is in Console › Crash Reports (IsiX DICOM Viewer).
 ## A. Loading
 
 - [ ] Plugins › Plugins Manager lists UMMPerfusion as loaded.
-- [ ] Image filters menu shows "UMMPerfusion" and "UMMPerfusion DSC Tools".
+- [ ] Image filters menu shows "UMMPerfusion" only; its window has the tabs DSC/DCE Perfusion, Time Curves, Parameters, ΔT1.
 - [ ] Starting UMMPerfusion on a non-4D series shows "Invalid Viewer" and nothing else.
 
 ## B. DSC (Fast Deconvolution)

@@ -17,17 +17,14 @@
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.5.3.2-port.9</string>
+	<string>1.5.3.2-port.10</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleVersion</key>
-	<string>1.5.3.2.7</string>
+	<string>1.5.3.2.10</string>
 	<key>MenuTitles</key>
 	<array>
 		<string>UMMPerfusion</string>
-		<string>UMMPerfusion DSC Tools</string>
-		<string>UMMPerfusion Time Curves</string>
-		<string>UMMPerfusion ΔT1 &amp; Tumour Burden</string>
 	</array>
 	<key>NSPrincipalClass</key>
 	<string>UMMPerfusionFilter</string>

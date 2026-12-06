@@ -99,7 +99,7 @@ curve error 0.0 % (uncorrected 33 %).
 
 ## Time Curves window
 
-**Plugins › UMMPerfusion Time Curves** (or "Time Curves…" in DSC Tools): time curves of every ROI
+**UMMPerfusion › Time Curves** tab (port.10; before: Plugins › UMMPerfusion Time Curves): time curves of every ROI
 of a 4D series on its own slice, overlaid; signal, relative enhancement (%), S − S0 or ΔR2*·TE;
 peak, time to peak, wash-in, wash-out, area and shape (persistent / plateau / wash-out);
 per-curve show/hide; CSV export; follows ROI changes. Floats above the viewers.
@@ -107,9 +107,50 @@ per-curve show/hide; CSV export; follows ROI changes. Floats above the viewers.
 ## Not done
 
 - Validation (digital reference object, comparison case).
-- DCE models, report, DICOM export, external AIF import, GE/Philips multiframe timing: compiled,
-  not run since the port (see TESTING.md).
+- DCE models run on GE LAVA Flex (port.10) but are not validated; report, DICOM export, external
+  AIF import, Philips multiframe timing: compiled, not run since the port (see TESTING.md).
 - Code clean-up of the original (dead shuttle-mode and 32-bit code, manual memory management).
+
+## 1.5.3.2-port.10
+
+**One window.** The plugin has one menu item and one toolbar button, **UMMPerfusion**, with the
+perfusion-map icon (without the "DSC" lettering). It opens one window with four tabs:
+
+- **DSC/DCE Perfusion** — the former UMMPerfusion panel of the 4D viewer (algorithm menu and
+  settings button at the top, ROI curve chart at the side);
+- **Time Curves** — the former UMMPerfusion Time Curves window;
+- **Parameters** — the former UMMPerfusion DSC Tools window;
+- **ΔT1** — the former ΔT1 & Tumour Burden window.
+
+On a 4D series the button opens DSC/DCE Perfusion, on any other viewer Parameters. Each tab keeps
+its own window size; the window never exceeds the screen, and Parameters and ΔT1 scroll when it is
+lower than their content. The ROI curve chart is shown only on the DSC/DCE Perfusion tab. Closing
+the window ends the perfusion session of the 4D viewer, as closing the panel did. Toolbar items
+saved by an earlier version still open the matching tab.
+
+**DCE timing (GE).** The frame times of GE series were read from Trigger Time (0018,1060) only.
+GE LAVA Flex multiphase has it in some phases only: steps of 0 s between phases made every DCE fit
+fail, and each pixel kept the start values of the preset (identical pixels in all maps; also about
+8× slower).
+
+- GE: Trigger Time is used only if it increases from every phase to the next, else Acquisition
+  Time (0008,0032).
+- If no usable times are found, opening the window says so instead of assuming 1 s per phase;
+  **Parameters › Seconds per phase** sets the temporal resolution for such series.
+- The DCE fits return "not computed" (−1) for a time axis that does not increase, instead of the
+  start values.
+- Console (filter "UMMP") lists the time of every phase.
+
+**Other fixes**
+
+- An error in the DCE concentration set-up (T1 map not open, TR/flip angle missing) left the
+  "Calculating…" window open for ever, sometimes hiding the error message.
+- Preferences opened behind the UMMPerfusion window.
+
+Note on DCE maps: a pixel is −1 when its fit ends on a limit (vp + ve = 100 %, Ktrans = 3 /min).
+Large −1 areas in enhancing tissue usually mean an arterial curve that is too low (inflow effect,
+partial volume in a small artery); a small oval in the centre of a larger artery, on a slice in
+the middle of the slab, is the remedy.
 
 ## 1.5.3.2-port.9
 

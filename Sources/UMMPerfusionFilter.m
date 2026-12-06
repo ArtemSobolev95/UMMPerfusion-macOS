@@ -14,6 +14,7 @@
 #import "UMMPDSCToolsController.h"
 #import "UMMPCurvesController.h"
 #import "UMMPDeltaT1Controller.h"
+#import "UMMPMainWindowController.h"
 
 @implementation UMMPerfusionFilter
 
@@ -25,72 +26,29 @@
 
 - (long) filterImage:(NSString*) menuName
 {
-    // IsiX port: second menu item, works on any viewer (maps or the 4D series)
-    if ([menuName isEqualToString:@"UMMPerfusion Time Curves"]) {
-        [[UMMPCurvesController sharedController] showForViewer:viewerController];
-        return 0;
-    }
-    if ([menuName isEqualToString:@"UMMPerfusion \u0394T1 & Tumour Burden"]) {   // \u0394 = Greek capital delta
-        [[UMMPDeltaT1Controller sharedController] showWithFilter:self];
-        return 0;
-    }
-    if ([menuName isEqualToString:@"UMMPerfusion DSC Tools"]) {
-        [[UMMPDSCToolsController sharedController] showForViewer:viewerController filter:self];
-        return 0;
-    }
-    
-    
-    NSString *osirixVersion = [[[NSBundle bundleForClass:[viewerController class]] infoDictionary] valueForKey:@"CFBundleShortVersionString"];
-    
-    // test auf 4D Daten, Fkt isDataVolumicIn4D funktioniert nicht richtig , speziell mit unterschiedlicher Schichtorientierung und OsiriX > 4.0
-	if ([viewerController maxMovieIndex] <= 1) { /* Check for 4D-Viewer */
-		NSRunAlertPanel(@"Invalid Viewer", @"This Plugin is designed for working with a 4D-Viewer.",@"OK", nil,nil);
-        //[userDefaults release]; userDefaults = NULL;
-		return -1;
-    }
-    
-    // initializing user defaults in extra plist
-	UMMPUserDefaults *userDefaults = [[UMMPUserDefaults alloc] init];
-    
-    // IsiX/Horos port: the original compared a substring of -operatingSystemVersionString with
-    // 10.8.4. That string is localised, so on a Mac in another language (e.g. Russian) it read
-    // "5.8.3" and refused to run. The plugin binary itself requires macOS 11 (Horos build) or
-    // 15 (IsiX build), so no check is needed here.
-	
-	// supported OsiriX versions -> 5.6
-	if (0) // IsiX port: popup removed (it compared the host with OsiriX 5.9)
-		NSRunAlertPanel(@"Unsupported Osirix version", [NSString stringWithFormat:@"This Plugin has not been tested with your version of OsiriX(%@). \nUse this version at your own risk.", osirixVersion], @"OK", nil, nil);
-	
-    id wait = [viewerController startWaitWindow:@"Loading contents..."];
-    
-	[viewerController setROIToolTag:tOval]; // Usual oval ROITool used
-	panel = [[UMMPPanelController alloc] initWithFilter:self andViewer:viewerController];
-    [viewerController endWaitWindow:wait];
-	[userDefaults release]; userDefaults=NULL;
-	return 0;
-}
+    // IsiX port: one window with tabs (UMMPMainWindowController) and one menu item / toolbar button.
+    // The Time Curves, Parameters and dT1 tabs work on any viewer; the DSC/DCE Perfusion tab needs a 4D
+    // viewer. The old menu titles are still accepted (toolbar items saved by an earlier version).
+    UMMPMainWindowController *main = [UMMPMainWindowController sharedController];
+    [main prepareTabsForViewer:viewerController filter:self];
 
-// IsiX/Horos port: toolbar buttons. Info.plist (allowToolbarIcon) makes the host offer one toolbar
-// item per menu title, all with the same icon (UMMP-icon.png). Here the two secondary items get
-// their own icons; the host still runs them through -[ViewerController executeFilterFromToolbar:].
-- (NSToolbarItem*) toolbarItemForItemIdentifier:(NSString*) identifier forViewer:(id) controller
-{
-    NSString *iconName = nil;
-    if ([identifier isEqualToString:@"UMMPerfusion DSC Tools"]) iconName = @"UMMP-DSC-icon";
-    else if ([identifier isEqualToString:@"UMMPerfusion Time Curves"]) iconName = @"UMMP-Curves-icon";
-    if (!iconName || !controller || ![controller respondsToSelector:@selector(executeFilterFromToolbar:)])
-        return nil;
-    NSString *path = [[NSBundle bundleForClass:[self class]] pathForImageResource:iconName];
-    NSImage *image = path ? [[[NSImage alloc] initWithContentsOfFile:path] autorelease] : nil;
-    if (!image) return nil;
-    NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier:identifier] autorelease];
-    [item setLabel:identifier];
-    [item setPaletteLabel:identifier];
-    [item setToolTip:identifier];
-    [item setImage:image];
-    [item setTarget:controller];
-    [item setAction:@selector(executeFilterFromToolbar:)];
-    return item;
+    if ([menuName isEqualToString:@"UMMPerfusion Time Curves"]) { [main showTab:UMMPTabCurves]; return 0; }
+    if ([menuName isEqualToString:@"UMMPerfusion DSC Tools"]) { [main showTab:UMMPTabParameters]; return 0; }
+    if ([menuName isEqualToString:@"UMMPerfusion \u0394T1 & Tumour Burden"]) { [main showTab:UMMPTabDeltaT1]; return 0; }
+
+    if ([viewerController maxMovieIndex] <= 1) {
+        // not a 4D viewer (maps, T1 series ...): Parameters; the Perfusion tab explains what it needs
+        [main showTab:[UMMPPanelController isOpen] ? UMMPTabPerfusion : UMMPTabParameters];
+        return 0;
+    }
+    if (![UMMPPanelController isOpen]) {
+        id wait = [viewerController startWaitWindow:@"Loading contents..."];
+        [viewerController setROIToolTag:tOval]; // Usual oval ROITool used
+        panel = [[UMMPPanelController alloc] initWithFilter:self andViewer:viewerController];
+        [viewerController endWaitWindow:wait];
+    }
+    [main showTab:UMMPTabPerfusion];
+    return 0;
 }
 
 /* Method by Andreas Klein @ Aycan 2011-08-02 */

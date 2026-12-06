@@ -12,12 +12,12 @@ Apple silicon and Intel. It is a port of
 
 ## Download
 
-Current version: **1.5.3.2-port.9**. Click the package for your viewer:
+Current version: **1.5.3.2-port.10**. Click the package for your viewer:
 
 | Viewer | Download | macOS | Mac |
 |---|---|---|---|
-| IsiX DICOM Viewer 6.0.3+ (GitHub build) | [**UMMPerfusion-IsiX-1.5.3.2-port.9.zip**](https://github.com/ArtemSobolev95/UMMPerfusion-macOS/raw/main/downloads/UMMPerfusion-IsiX-1.5.3.2-port.9.zip) | 15 or later | Apple silicon and Intel |
-| Horos 4.0.1 | [**UMMPerfusion-Horos-1.5.3.2-port.9.zip**](https://github.com/ArtemSobolev95/UMMPerfusion-macOS/raw/main/downloads/UMMPerfusion-Horos-1.5.3.2-port.9.zip) | 11 or later | Apple silicon and Intel |
+| IsiX DICOM Viewer 6.0.3+ (GitHub build) | [**UMMPerfusion-IsiX-1.5.3.2-port.10.zip**](https://github.com/ArtemSobolev95/UMMPerfusion-macOS/raw/main/downloads/UMMPerfusion-IsiX-1.5.3.2-port.10.zip) | 15 or later | Apple silicon and Intel |
+| Horos 4.0.1 | [**UMMPerfusion-Horos-1.5.3.2-port.10.zip**](https://github.com/ArtemSobolev95/UMMPerfusion-macOS/raw/main/downloads/UMMPerfusion-Horos-1.5.3.2-port.10.zip) | 11 or later | Apple silicon and Intel |
 
 Each package works on both kinds of Mac. The App Store version of IsiX loads no plugins; use the
 [GitHub build of IsiX](https://github.com/ThalesMMS/IsiX-DICOM-Viewer-macOS/releases).
@@ -33,12 +33,14 @@ All files are also in the [`downloads/`](downloads) folder.
    *Open Anyway*, then double-click it again.
 3. Open the viewer. *Plugins › Plugins Manager* should list UMMPerfusion as loaded.
 
-The plugin appears under the image filters menu as **UMMPerfusion**, **UMMPerfusion DSC Tools**,
-**UMMPerfusion Time Curves** and **UMMPerfusion ΔT1 & Tumour Burden**. The README in the package
-has a quick start.
+The plugin appears under the image filters menu as **UMMPerfusion**. It opens one window with four
+tabs: **DSC/DCE Perfusion** (maps of a 4D series), **Time Curves**, **Parameters** (calculation
+options, ROI statistics, sRCBV, AIF check) and **ΔT1** (ΔT1 & tumour burden). On a 4D series it
+opens on DSC/DCE Perfusion, on any other viewer on Parameters. The README in the package has a
+quick start.
 
-Toolbar buttons: right-click the viewer toolbar › *Customize Toolbar…* and drag **UMMPerfusion**,
-**UMMPerfusion DSC Tools** and **UMMPerfusion Time Curves** onto it.
+Toolbar button: right-click the viewer toolbar › *Customize Toolbar…* and drag **UMMPerfusion**
+onto it.
 
 ## What it does
 
@@ -53,11 +55,11 @@ Added in this port:
 - Delay-insensitive **oSVD** deconvolution, **leakage correction** (Boxerman–Weisskoff) with a
   K2 map, automatic **brain mask**, optional first-pass integration
 - **Automatic rCBV map** normalised to an ROI named `NAWM` (or the whole-brain median)
-- **DSC Tools** window: ROI statistics, normalised maps, CSV export, AIF check and AIF search
-- **Time Curves** window: compare signal / enhancement curves of several ROIs (DCE or DSC)
+- **Parameters** tab: ROI statistics, normalised maps, CSV export, AIF check and AIF search
+- **Time Curves** tab: compare signal / enhancement curves of several ROIs (DCE or DSC)
 - **Standardised rCBV (sRCBV)**: histogram standardisation (Bedekar et al. 2010) with your own
   calibration cases, so maps share one scale without a reference ROI; calibration export/import
-- **ΔT1 & Tumour Burden** window:
+- **ΔT1** tab (ΔT1 & tumour burden):
   - **ΔT1 map** from pre- and post-contrast 3D T1, with automatic rigid alignment (head movement
     between the scans) and coil-shading correction
   - **Enhancing volume** inside the ROIs you draw (lesion, resection bed)

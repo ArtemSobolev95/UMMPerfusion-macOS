@@ -16,5 +16,6 @@
 
 + (UMMPDeltaT1Controller *)sharedController;
 - (void)showWithFilter:(UMMPerfusionFilter *)filter;
+- (void)prepareWithFilter:(UMMPerfusionFilter *)filter;   // IsiX port: without showing the tab
 
 @end

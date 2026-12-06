@@ -151,7 +151,7 @@ static inline NSString *UMMPConcPrepare(ViewerController *dce, NSString **summar
     if (trOverride > 0) tr = trOverride;
     if (flipOverride > 0) flip = flipOverride;
     if (!(tr > 0) || !(flip > 0))
-        return @"TR or flip angle is missing in the DICOM header of the DCE series: enter them in DSC Tools › DCE concentration.";
+        return @"TR or flip angle is missing in the DICOM header of the DCE series: enter them in UMMPerfusion › Parameters (DCE concentration).";
     if (!(field > 0)) field = 1.5;
     double r1 = UMMPConcNumber(UMMPConcDefault(@"dceR1"));
     double tb = UMMPConcNumber(UMMPConcDefault(@"dceT10Blood")), tt = UMMPConcNumber(UMMPConcDefault(@"dceT10Tissue"));
@@ -166,7 +166,7 @@ static inline NSString *UMMPConcPrepare(ViewerController *dce, NSString **summar
     if (UMMPConc.mode == 2) {
         ViewerController *map = UMMPConcT1MapViewer();
         if (!map)
-            return @"The T1 map chosen in DSC Tools › DCE concentration is not open. Open it, or choose “fixed T1”.";
+            return @"The T1 map chosen in UMMPerfusion › Parameters (DCE concentration) is not open. Open it, or choose “fixed T1”.";
         NSArray *mPix = [map pixList];
         int ns = (int)[mPix count];
         UMMPDT1Slice *st = (UMMPDT1Slice *)calloc((size_t)MAX(ns, 1), sizeof(UMMPDT1Slice));

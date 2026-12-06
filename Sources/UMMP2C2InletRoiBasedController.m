@@ -309,7 +309,7 @@
     // IsiX port: DCE signal to concentration (DSC Tools, DCE concentration)
     if (tracer <= 1) {
         NSString *concSummary = nil, *concError = UMMPConcPrepare(vc, &concSummary);
-        if (concError) { NSRunAlertPanel(@"DCE concentration", @"%@", @"OK", nil, nil, concError); return; }
+        if (concError) { [vc endWaitWindow: waitWindow]; NSRunAlertPanel(@"DCE concentration", @"%@", @"OK", nil, nil, concError); return; }  // IsiX port: close "Calculating..." first (it stayed open forever and could hide the alert)
         NSLog(@"UMMPerfusion DCE %@", concSummary);
     } else UMMPConc.mode = 0;
 	n = stop-start;

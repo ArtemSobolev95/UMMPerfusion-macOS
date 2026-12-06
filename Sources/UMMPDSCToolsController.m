@@ -3,6 +3,7 @@
 //
 
 #import "UMMPDSCToolsController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPUIHelpers.h"
 #import "UMMPDSCEngine.h"
 #import "UMMPSRCBV.h"
@@ -39,7 +40,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     NSButton *_maskBox, *_leakageBox, *_osvdBox, *_firstPassBox, *_clampBox;
     NSButton *_dceWholeBox, *_dceSmoothBox, *_autoRCBVBox, *_autoSRCBVBox;
     NSPopUpButton *_concPopup, *_t1MapPopup;
-    NSTextField *_t10BloodField, *_t10TissueField, *_r1Field, *_trField, *_flipField, *_concInfo;
+    NSTextField *_t10BloodField, *_t10TissueField, *_r1Field, *_trField, *_flipField, *_concInfo, *_phaseField;
     NSTextField *_srcbvSummary;
     NSPopUpButton *_clutPopup;
     NSTextField *_maskField, *_oiField;
@@ -74,7 +75,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
                                                    backing:NSBackingStoreBuffered defer:YES] autorelease];
     self = [super initWithWindow:panel];
     if (self) {
-        [panel setTitle:@"UMMPerfusion DSC Tools"];
+        [panel setTitle:@"UMMPerfusion Parameters"];
         // Stays above the viewers while you work in them; hidden only while IsiX is in the background.
         [panel setFloatingPanel:YES];
         [panel setLevel:NSFloatingWindowLevel];
@@ -116,9 +117,8 @@ static int UMMPCompareFloats(const void *a, const void *b)
     [_viewerLabel setLineBreakMode:NSLineBreakByTruncatingMiddle];
     [_viewerLabel setFont:[NSFont boldSystemFontOfSize:[NSFont smallSystemFontSize]]];
     NSButton *useFront = UMMPButton(@"Use Frontmost Viewer", self, @selector(useFrontmostViewer:));
-    NSButton *curves = UMMPButton(@"Time Curves…", self, @selector(showCurves:));
-    NSButton *dt1Window = UMMPButton(@"ΔT1 & Tumour Burden…", self, @selector(showDeltaT1:));
-    NSStackView *viewerRow = UMMPRow(@[UMMPLabel(@"Viewer:"), _viewerLabel, useFront, curves, dt1Window]);
+    // IsiX port: Time Curves and ΔT1 are tabs of the same window now (no buttons needed)
+    NSStackView *viewerRow = UMMPRow(@[UMMPLabel(@"Viewer:"), _viewerLabel, useFront]);
     [_viewerLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
 
     // Options
@@ -159,7 +159,9 @@ static int UMMPCompareFloats(const void *a, const void *b)
     _r1Field = UMMPNumberField(@"", 44);
     _trField = UMMPNumberField(@"", 44);
     _flipField = UMMPNumberField(@"", 38);
-    for (NSTextField *f in @[_t10BloodField, _t10TissueField, _r1Field, _trField, _flipField]) {
+    _phaseField = UMMPNumberField(@"", 44);   // IsiX port: seconds per phase when the headers have no frame times
+    [_phaseField setPlaceholderString:@"header"];
+    for (NSTextField *f in @[_t10BloodField, _t10TissueField, _r1Field, _trField, _flipField, _phaseField]) {
         [f setTarget:self];
         [f setAction:@selector(optionChanged:)];
     }
@@ -172,6 +174,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     NSStackView *concRow1 = UMMPRow(@[UMMPLabel(@"Fit input:"), _concPopup, UMMPLabel(@"T1 map:"), _t1MapPopup]);
     NSStackView *concRow2 = UMMPRow(@[UMMPLabel(@"Pre-contrast T1 (s): blood"), _t10BloodField, UMMPLabel(@"tissue"), _t10TissueField,
                                       UMMPLabel(@"  r1 (/mM/s)"), _r1Field, UMMPLabel(@"  TR (ms)"), _trField, UMMPLabel(@"flip (°)"), _flipField]);
+    NSStackView *phaseRow = UMMPRow(@[UMMPLabel(@"Seconds per phase (4D series without frame times in the headers):"), _phaseField]);
     NSTextField *dceTitle = UMMPLabel(@"DCE pixel maps (compartment models, Modified Tofts):");
     [dceTitle setFont:[NSFont boldSystemFontOfSize:[NSFont smallSystemFontSize]]];
     [optionsNote setTextColor:[NSColor secondaryLabelColor]];
@@ -179,7 +182,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
         UMMPRow(@[_maskBox, _maskField, UMMPLabel(@"% of the bright end (99th percentile)")]),
         _leakageBox,
         UMMPRow(@[_osvdBox, _oiField]),
-        _firstPassBox, _clampBox, _autoRCBVBox, _autoSRCBVBox, optionsNote, dceTitle, _dceWholeBox, _dceSmoothBox, concRow1, concRow2, _concInfo,
+        _firstPassBox, _clampBox, _autoRCBVBox, _autoSRCBVBox, optionsNote, dceTitle, _dceWholeBox, _dceSmoothBox, concRow1, concRow2, _concInfo, phaseRow,
         UMMPRow(@[UMMPLabel(@"Colour table for new maps (DSC and DCE):"), _clutPopup])]];
     [options setOrientation:NSUserInterfaceLayoutOrientationVertical];
     [options setAlignment:NSLayoutAttributeLeading];
@@ -298,10 +301,14 @@ static int UMMPCompareFloats(const void *a, const void *b)
 
 - (void)showForViewer:(ViewerController *)viewer filter:(UMMPerfusionFilter *)filter
 {
-    _filter = filter;
+    [self prepareForViewer:viewer filter:filter];
+    [[UMMPMainWindowController sharedController] showTab:UMMPTabParameters];   // IsiX port: a tab of the UMMPerfusion window
+}
+
+- (void)prepareForViewer:(ViewerController *)viewer filter:(UMMPerfusionFilter *)filter
+{
+    if (filter) _filter = filter;
     [self setViewer:viewer];
-    [self showWindow:nil];
-    [[self window] makeKeyAndOrderFront:nil];
 }
 
 - (void)setViewer:(ViewerController *)viewer
@@ -393,7 +400,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     NSString *mapTitle = [[_t1MapPopup selectedItem] representedObject];
     if ([mapTitle length]) [d setObject:mapTitle forKey:@"dceT1MapTitle"]; else [d removeObjectForKey:@"dceT1MapTitle"];
     NSDictionary *fields = @{@"dceT10Blood": _t10BloodField, @"dceT10Tissue": _t10TissueField, @"dceR1": _r1Field,
-                             @"dceTR": _trField, @"dceFlip": _flipField};
+                             @"dceTR": _trField, @"dceFlip": _flipField, @"phaseSeconds": _phaseField};
     for (NSString *key in fields) {
         NSString *text = [[[fields objectForKey:key] stringValue] stringByReplacingOccurrencesOfString:@"," withString:@"."];
         double v = [text doubleValue];
@@ -431,7 +438,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
         [_t1MapPopup selectItem:[_t1MapPopup lastItem]];
     }
     NSDictionary *fields = @{@"dceT10Blood": _t10BloodField, @"dceT10Tissue": _t10TissueField, @"dceR1": _r1Field,
-                             @"dceTR": _trField, @"dceFlip": _flipField};
+                             @"dceTR": _trField, @"dceFlip": _flipField, @"phaseSeconds": _phaseField};
     for (NSString *key in fields) {
         id v = [d objectForKey:key];
         [[fields objectForKey:key] setStringValue:[v doubleValue] > 0 ? [NSString stringWithFormat:@"%g", [v doubleValue]] : @""];
@@ -473,7 +480,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     [alert setMessageText:title];
     [alert setInformativeText:text ?: @""];
-    [alert beginSheetModalForWindow:[self window] completionHandler:nil];
+    [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:nil];
 }
 
 // The viewer must be a map (one time frame), not the 4D DSC series.
@@ -534,7 +541,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     [alert setInformativeText:@"All calibration cases are removed. Export the calibration first if you may need it again."];
     [alert addButtonWithTitle:@"Delete"];
     [alert addButtonWithTitle:@"Cancel"];
-    [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse r) {
+    [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse r) {
         if (r != NSAlertFirstButtonReturn) return;
         UMMPSRCBVSaveCases(@[]);
         [self refreshSRCBVSummary];
@@ -547,7 +554,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     if (![cases count]) { NSBeep(); return; }
     NSSavePanel *panel = [NSSavePanel savePanel];
     [panel setNameFieldStringValue:@"UMMPerfusion sRCBV calibration.plist"];
-    [panel beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse result) {
+    [panel beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK) return;
         NSDictionary *file = @{@"format": @"UMMPerfusion sRCBV calibration", @"version": @1,
                                @"landmarkPercentiles": @[@1, @10, @20, @30, @40, @50, @60, @70, @80, @90, @99.8],
@@ -563,7 +570,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
 {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     [panel setAllowsMultipleSelection:NO];
-    [panel beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse result) {
+    [panel beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK) return;
         NSData *data = [NSData dataWithContentsOfURL:[panel URL]];
         id file = data ? [NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:NULL] : nil;
@@ -592,7 +599,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
             [alert addButtonWithTitle:@"Replace"];
             [alert addButtonWithTitle:@"Add to Current"];
             [alert addButtonWithTitle:@"Cancel"];
-            [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse r) {
+            [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse r) {
                 if (r == NSAlertFirstButtonReturn) UMMPSRCBVSaveCases(valid);
                 else if (r == NSAlertSecondButtonReturn) UMMPSRCBVSaveCases([current arrayByAddingObjectsFromArray:valid]);
                 else return;
@@ -734,7 +741,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
         [alert setMessageText:@"No usable reference"];
         [alert setInformativeText:@"Draw a reference ROI (e.g. contralateral normal-appearing white matter) on the map, choose it as the reference, and try again. It must contain pixels that are not −1."];
-        [alert beginSheetModalForWindow:[self window] completionHandler:nil];
+        [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:nil];
         return;
     }
     if (!_filter) return;
@@ -764,7 +771,7 @@ static int UMMPCompareFloats(const void *a, const void *b)
     if (![_rows count]) { NSBeep(); return; }
     NSSavePanel *panel = [NSSavePanel savePanel];
     [panel setNameFieldStringValue:@"UMMPerfusion ROI statistics.csv"];
-    [panel beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse result) {
+    [panel beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK) return;
         NSMutableString *csv = [NSMutableString string];
         NSString *viewerTitle = [[_viewerLabel stringValue] stringByReplacingOccurrencesOfString:@"\"" withString:@"'"];

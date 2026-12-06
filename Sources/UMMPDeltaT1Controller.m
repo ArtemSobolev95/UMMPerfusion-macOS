@@ -3,6 +3,7 @@
 //
 
 #import "UMMPDeltaT1Controller.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPUIHelpers.h"
 #import "UMMPDeltaT1.h"
 #import "UMMPIsiXSupport.h"
@@ -322,10 +323,14 @@ static NSString *UMMPPercent(double fraction)
 
 - (void)showWithFilter:(UMMPerfusionFilter *)filter
 {
+    [self prepareWithFilter:filter];
+    [[UMMPMainWindowController sharedController] showTab:UMMPTabDeltaT1];   // IsiX port: a tab of the UMMPerfusion window
+}
+
+- (void)prepareWithFilter:(UMMPerfusionFilter *)filter
+{
     if (filter) _filter = filter;
     [self refreshViewers:nil];
-    [self showWindow:nil];
-    [[self window] makeKeyAndOrderFront:nil];
 }
 
 #pragma mark - Interface
@@ -476,7 +481,7 @@ static NSStackView *UMMPColumn(NSArray *views, NSArray *fullWidth)
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     [alert setMessageText:title];
     [alert setInformativeText:text ?: @""];
-    [alert beginSheetModalForWindow:[self window] completionHandler:nil];
+    [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:nil];
 }
 
 #pragma mark - Settings
@@ -816,7 +821,7 @@ static BOOL UMMPTitleContains(ViewerController *v, NSString *text)
     }
     ViewerController *map = [self viewerForPopup:_mapPopup];
     if (!map || map == dt1) {
-        [self showMessage:@"Choose the perfusion map" text:@"Open the rCBV or sRCBV map (made by Fast Deconvolution or DSC Tools) and choose it as Perfusion map."];
+        [self showMessage:@"Choose the perfusion map" text:@"Open the rCBV or sRCBV map (made by Fast Deconvolution or Parameters) and choose it as Perfusion map."];
         return;
     }
     [self saveSettings];
@@ -1082,7 +1087,7 @@ static BOOL UMMPTitleContains(ViewerController *v, NSString *text)
     [alert setInformativeText:[NSString stringWithFormat:@"Study of %@.", [[_history objectAtIndex:(NSUInteger)row] objectForKey:@"studyDate"]]];
     [alert addButtonWithTitle:@"Delete"];
     [alert addButtonWithTitle:@"Cancel"];
-    [alert beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse r) {
+    [alert beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse r) {
         if (r != NSAlertFirstButtonReturn || row >= (NSInteger)[_history count]) return;
         [_history removeObjectAtIndex:(NSUInteger)row];
         [self storeHistory];
@@ -1144,7 +1149,7 @@ static BOOL UMMPTitleContains(ViewerController *v, NSString *text)
     if (![_history count]) { NSBeep(); return; }
     NSSavePanel *panel = [NSSavePanel savePanel];
     [panel setNameFieldStringValue:@"dT1 follow-up.csv"];
-    [panel beginSheetModalForWindow:[self window] completionHandler:^(NSModalResponse result) {
+    [panel beginSheetModalForWindow:UMMPHostWindow(self) completionHandler:^(NSModalResponse result) {
         if (result != NSModalResponseOK) return;
         NSMutableString *csv = [NSMutableString stringWithString:
             @"study_date,roi_ml,enhancing_ml,mean_dT1,dT1_threshold,change_vs_baseline,change_vs_nadir,volumetric_range,"

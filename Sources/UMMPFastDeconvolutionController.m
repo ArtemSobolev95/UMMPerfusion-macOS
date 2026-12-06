@@ -8,6 +8,7 @@
 //
 
 #import "UMMPFastDeconvolutionController.h"
+#import "UMMPMainWindowController.h"
 #import "UMMPIsiXSupport.h"
 #import "UMMPDSCEngine.h"
 #import "UMMPSRCBV.h"
@@ -67,7 +68,7 @@
 	if (recordsExist) {
 		[arterialButton setEnabled:YES];
 		[self drawSelectedROIRecs];
-		[[controller drawer] open];
+		[[UMMPMainWindowController sharedController] openPerfusionChart];   // IsiX port: only on the Perfusion tab
 	}
 }
 
@@ -97,7 +98,7 @@
 	BOOL recordsExist = [[arterialButton menu] numberOfItems] > 0;
 	if (!recordsExist) {
 		[arterialButton setEnabled:NO];
-		[[controller drawer] close];
+		[[UMMPMainWindowController sharedController] closePerfusionChart];
 	}
 }
 
