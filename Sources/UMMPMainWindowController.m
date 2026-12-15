@@ -289,7 +289,7 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
     _panel = nil;
     _perfusionView = nil;
     [_perfusionHeader removeFromSuperview];
-    [_perfusionHeader release];
+    [_perfusionHeader autorelease];   // owns the panel's algorithm menu: keep it until the panel has finished closing
     _perfusionHeader = nil;
     _controllers[UMMPTabPerfusion] = nil;
     _sizes[UMMPTabPerfusion] = NSMakeSize(_minWidth, 200);

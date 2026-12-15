@@ -22,6 +22,7 @@
 #import "DCMSequenceAttribute.h"
 #import "DCMAttributeTag.h"
 #import "UMMPFastDicom.h"
+#import "UMMPVendor.h"
 
 @implementation UMMPPanelController
 
@@ -87,6 +88,12 @@ BOOL pluginClose = true;
         [[self window] setTitle:[NSString stringWithFormat:@"%@ %@", name, version]];
         // IsiX port: the panel's views are shown in the "DSC/DCE Perfusion" tab of the UMMPerfusion window
         [[self window] orderOut:nil];
+        // IsiX port: that tab has its own algorithm menu and settings button. Laying out this window's
+        // toolbar throws inside AppKit on macOS 27 and quits the viewer (seen when an alert was shown
+        // during set-up), so the hidden window must not have one. The algorithm menu is moved to the
+        // tab just below; the toolbar that owns it stays alive until then.
+        [[[[self window] toolbar] retain] autorelease];
+        [[self window] setToolbar:nil];
         [[UMMPMainWindowController sharedController] attachPerfusionPanel:self];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(setContent:) name:NSWindowWillCloseNotification object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(setContent:) name:OsirixCloseViewerNotification object:viewerController];
@@ -915,13 +922,16 @@ BOOL pluginClose = true;
     NSString *modalityTag     = [NSString stringWithFormat:@"%04X,%04X", 0X0008, 0X0060];
     NSString *modalityVal     = [self getStringValueForDicomTag:modalityTag];
     
-    if ([manufacturerVal isEqualToString:@"OsiriX"])
+    UMMPVendor vendor = UMMPVendorFromManufacturer([manufacturerVal UTF8String]); // IsiX port: was one exact spelling per vendor
+    NSLog(@"UMMP: Manufacturer (0008,0070): %@", manufacturerVal);
+    
+    if (vendor == UMMPVendorOsiriX)
     {
         printf( "Manufacturer: OsiriX\n" );
         [self calculateTimeUsingAcquisitionTime2D];
     }
     
-    else if ([manufacturerVal isEqualToString:@"SIEMENS"] || [manufacturerVal isEqualToString:@"Siemens Healthineers"])
+    else if (vendor == UMMPVendorSiemens)
     {
         printf( "Manufacturer: SIEMENS\n" );
         if ([modalityVal isEqualToString:@"MR"])
@@ -991,7 +1001,7 @@ BOOL pluginClose = true;
         else NSLog(@"Unknown modality: %@", modalityVal);
     }
     
-    else if ([manufacturerVal isEqualToString:@"GE MEDICAL SYSTEMS"])
+    else if (vendor == UMMPVendorGE)
     {
         printf( "Manufacturer: GE MEDICAL SYSTEMS\n" );
         [self calculateTimeUsingTriggerTimeWithDecimalCorrection:1000.0];
@@ -1019,7 +1029,7 @@ BOOL pluginClose = true;
         }
     }
     
-    else if ([manufacturerVal isEqualToString:@"Philips Medical Systems"])
+    else if (vendor == UMMPVendorPhilips)
     {
         NSLog(@"Manufacturer: Philips Medical Systems" );
         printf( "Manufacturer: Philips Medical Systems\n" );
@@ -1050,7 +1060,7 @@ BOOL pluginClose = true;
     }
     
     
-    else if ([manufacturerVal isEqualToString:@"Bruker BioSpin MRI GmbH"])
+    else if (vendor == UMMPVendorBruker)
     {
         // needs to be validated !!
         // Bruker seems not to corectly put the timing information into the dicom header ??
@@ -1060,11 +1070,22 @@ BOOL pluginClose = true;
     }
     
     
-    // Manufacturer not supported
+    // IsiX port: any other (or no) manufacturer. The original showed an alert and closed the window while
+    // the panel was still being set up. Acquisition Time and Trigger Time (ms) are standard attributes:
+    // use the first that increases from every phase to the next. If neither does, the caller warns or
+    // uses Parameters > "Seconds per phase".
     else
     {
-        NSRunAlertPanel(@"Manufacturer not supported", @"The manufacturer of the DICOM Series is not supported", @"Close Plugin", nil, nil);
-        [[self window] close];
+        int ummpN = [viewerController maxMovieIndex]-1;
+        [self calculateTimeUsingAcquisitionTime2D];
+        if (UMMPTimesIncrease(time, ummpN)) {
+            NSLog(@"UMMP: other manufacturer, using Acquisition Time (0008,0032)");
+        } else {
+            NSLog(@"UMMP: other manufacturer, Acquisition Time is missing or not increasing; trying Trigger Time (0018,1060)");
+            [timeArray release]; timeArray = nil;
+            [dTimeArray release]; dTimeArray = nil;
+            [self calculateTimeUsingTriggerTimeWithDecimalCorrection:1000.0];
+        }
     }
     //#####################################################--Adaptive-4D-Spiral###########################################################//
     //  Part 2/3:
@@ -1609,8 +1630,8 @@ static double UMMPElapsedSeconds(double a, double b)
     }
     else
     {
-        NSRunAlertPanel(@"Problem with Philips Multiframe", @"This type of Philips Multiframe Date is not supported", @"Close Plugin", nil, nil);
-        [[self window] close];
+        // IsiX port: was an alert that closed the window during set-up; the caller reports missing times
+        NSLog(@"UMMP: this type of Philips multiframe data is not supported (no per-frame functional groups)");
     }
     
     return [contentTimeArray copy];
@@ -1625,6 +1646,8 @@ static double UMMPElapsedSeconds(double a, double b)
     //int n = stop-start;
     int n = [viewerController maxMovieIndex]-1;
     printf( "_-_-_-_Expected maxMovieIndex: %d\n", n+1 );
+    
+    if ([contentTimeArray count] < 2) return;   // IsiX port: count-1 wrapped around for an empty array
     
     NSString *contentTimeTag;
     NSDateFormatter *contentTimeDateFormat;

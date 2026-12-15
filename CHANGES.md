@@ -111,6 +111,19 @@ per-curve show/hide; CSV export; follows ROI changes. Floats above the viewers.
   AIF import, Philips multiframe timing: compiled, not run since the port (see TESTING.md).
 - Code clean-up of the original (dead shuttle-mode and 32-bit code, manual memory management).
 
+## 1.5.3.2-port.11
+
+- Fixed: IsiX quit when UMMPerfusion was opened on a series whose Manufacturer (0008,0070) was not one
+  of six exact spellings. The plugin showed "Manufacturer not supported" and AppKit (macOS 27) threw
+  while laying out the panel's toolbar behind that alert. The panel is shown in a tab since port.10 and
+  no longer has a toolbar; the alert, which also closed the panel in the middle of its set-up, is gone.
+- Vendors are recognised by the start of the name ("GE HEALTHCARE", "Philips", "Siemens" ...). Any other
+  or a missing manufacturer: frame times from Acquisition Time, else Trigger Time, whichever increases
+  from phase to phase; if neither does, the window says so (**Parameters › Seconds per phase**).
+  Check Δt in the chart against the protocol for such series.
+- Philips multiframe data without per-frame times: the same message instead of closing the panel.
+- `Tests/test_vendor.c`.
+
 ## 1.5.3.2-port.10
 
 **One window.** The plugin has one menu item and one toolbar button, **UMMPerfusion**, with the
