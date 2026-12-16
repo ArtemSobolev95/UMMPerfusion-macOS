@@ -22,6 +22,15 @@ static const CGFloat UMMPHeaderHeight = 40.0;   // segmented control and margins
 static const NSInteger UMMPTabCount = 4;
 static const CGFloat UMMPPerfusionHeaderHeight = 32.0;
 
+// Size of a tab (below the header) until the user resizes the window on it. Compact: the window floats
+// above the viewers. Parameters and ΔT1 scroll. Order: UMMPTab; the Perfusion tab follows its panel.
+static const NSSize UMMPDefaultTabSizes[4] = { {0, 0}, {640, 430}, {640, 460}, {640, 460} };
+
+static NSString *UMMPTabSizeKey(NSInteger tab)   // preferences of the viewer application
+{
+    return [NSString stringWithFormat:@"UMMPTabSize%ld", (long)tab];
+}
+
 @interface UMMPMainWindowController (Hosting)
 - (BOOL)hostsController:(id)controller;
 @end
@@ -155,7 +164,6 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
 {
     NSWindow *w = [controller window];
     NSView *v = [[w contentView] retain];
-    NSRect contentRect = [w contentRectForFrameRect:[w frame]];       // size as last used (autosaved)
     NSRect minRect = [w contentRectForFrameRect:NSMakeRect(0, 0, [w minSize].width, [w minSize].height)];
     [w setContentView:[[[NSView alloc] initWithFrame:[v frame]] autorelease]];
     NSView *container = [[_tabs tabViewItemAtIndex:tab] view];
@@ -197,7 +205,13 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
     }
     [v release];
     _controllers[tab] = controller;
-    _sizes[tab] = NSMakeSize(MAX(contentRect.size.width, _minWidth), contentRect.size.height);
+    // The size the user last gave this tab, else the compact default.
+    _sizes[tab] = UMMPDefaultTabSizes[tab];
+    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:UMMPTabSizeKey(tab)];
+    if (saved) {
+        NSSize size = NSSizeFromString(saved);
+        if (size.width > 0 && size.height > 0) _sizes[tab] = size;
+    }
     _minSizes[tab] = NSMakeSize(MAX(minRect.size.width, _minWidth), minRect.size.height);
     if (_sizes[tab].width < _minSizes[tab].width) _sizes[tab].width = _minSizes[tab].width;
     if (_sizes[tab].height < _minSizes[tab].height) _sizes[tab].height = _minSizes[tab].height;
@@ -352,7 +366,7 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
     NSWindow *w = [self window];
     if (old != tab && old != UMMPTabPerfusion && [w isVisible]) {
         // keep the size the user gave the tab he leaves
-        _sizes[old] = [[[_tabs tabViewItemAtIndex:old] view] frame].size;
+        _sizes[old] = [self currentTabSize];
     }
     NSDrawer *drawer = [_panel drawer];
     if (old == UMMPTabPerfusion && tab != UMMPTabPerfusion && drawer &&
@@ -370,6 +384,13 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
     id controller = _controllers[tab];
     if (tab != UMMPTabPerfusion && [controller respondsToSelector:@selector(windowDidBecomeKey:)])
         [controller windowDidBecomeKey:[NSNotification notificationWithName:NSWindowDidBecomeKeyNotification object:w]];   // e.g. Parameters re-reads its settings and the open viewers
+}
+
+// Size of the window content below the header.
+- (NSSize)currentTabSize
+{
+    NSSize s = [[self window] contentRectForFrameRect:[[self window] frame]].size;
+    return NSMakeSize(s.width, s.height - UMMPHeaderHeight);
 }
 
 // Window size for a tab; the top-left corner stays where it is.
@@ -405,6 +426,15 @@ NSWindow *UMMPHostWindow(NSWindowController *controller)
 }
 
 #pragma mark - Window
+
+// Resized by the user: this tab opens with this size from now on, also after a restart.
+- (void)windowDidEndLiveResize:(NSNotification *)note
+{
+    UMMPTab tab = [self selectedTab];
+    if (tab == UMMPTabPerfusion) return;   // fixed size
+    _sizes[tab] = [self currentTabSize];
+    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromSize(_sizes[tab]) forKey:UMMPTabSizeKey(tab)];
+}
 
 - (void)windowDidBecomeKey:(NSNotification *)note
 {

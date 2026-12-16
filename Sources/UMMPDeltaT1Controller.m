@@ -302,7 +302,6 @@ static NSString *UMMPPercent(double fraction)
         [self buildInterface];
         [self loadSettings];
         [panel center];
-        [panel setFrameAutosaveName:@"UMMPDeltaT1Window"];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(viewerWillClose:)
                                                      name:OsirixCloseViewerNotification object:nil];
     }

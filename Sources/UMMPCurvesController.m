@@ -53,7 +53,7 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
 
 - (id)init
 {
-    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 760, 600)
+    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 640, 430)
                                                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
                                                            NSWindowStyleMaskResizable | NSWindowStyleMaskUtilityWindow
                                                    backing:NSBackingStoreBuffered defer:YES] autorelease];
@@ -66,7 +66,7 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
         [panel setBecomesKeyOnlyIfNeeded:NO];
         [panel setCollectionBehavior:NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorMoveToActiveSpace];
         [panel setReleasedWhenClosed:NO];
-        [panel setMinSize:NSMakeSize(560, 460)];
+        [panel setMinSize:[panel frameRectForContentRect:NSMakeRect(0, 0, 610, 350)].size];
         [panel setDelegate:self];
         _curves = [[NSMutableArray alloc] init];
         _hidden = [[NSMutableSet alloc] init];
@@ -77,7 +77,6 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
                     [NSColor systemIndigoColor], [NSColor systemGrayColor], [NSColor systemMintColor], nil];
         [self buildInterface];
         [panel center];
-        [panel setFrameAutosaveName:@"UMMPCurvesWindow"];
         NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
         [nc addObserver:self selector:@selector(viewerWillClose:) name:OsirixCloseViewerNotification object:nil];
         [nc addObserver:self selector:@selector(roisChanged:) name:OsirixROIChangeNotification object:nil];
@@ -142,19 +141,35 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
     [_chart setDelegate:self];
     [_chart setProperty:@NO forKey:GRChartDrawBackground];
     [_chart setTranslatesAutoresizingMaskIntoConstraints:NO];
-    [[_chart heightAnchor] constraintGreaterThanOrEqualToConstant:240].active = YES;
+    [[_chart heightAnchor] constraintGreaterThanOrEqualToConstant:120].active = YES;
 
     _table = [[[NSTableView alloc] init] autorelease];
     [_table setUsesAlternatingRowBackgroundColors:YES];
     [_table setDataSource:self];
     [_table setDelegate:self];
-    NSArray *columns = @[@[@"show", @"", @22], @[@"name", @"ROI", @150], @[@"slice", @"Slice", @40],
-                         @[@"peak", @"Peak", @64], @[@"ttp", @"Time to peak", @84], @[@"washin", @"Wash-in /s", @74],
-                         @[@"washout", @"Wash-out %", @74], @[@"auc", @"Area", @70], @[@"shape", @"Shape", @80]];
+    // Explicit style and spacing: the defaults of macOS 11+ add 17 points to every column.
+    [_table setStyle:NSTableViewStylePlain];
+    [_table setIntercellSpacing:NSMakeSize(4, 2)];
+    [_table setRowHeight:17];
+    // Shape is next to the name, so it is visible whatever the width. Only the ROI column gives way.
+    [_table setColumnAutoresizingStyle:NSTableViewNoColumnAutoresizing];
+    NSArray *columns = @[@[@"show", @"", @20, @"Show the curve in the chart"],
+                         @[@"name", @"ROI", @90, @"Name of the ROI"],
+                         @[@"shape", @"Shape", @74, @"persistent: still rising at the end; plateau: the last frame is within 10 % of the peak; wash-out: more than 10 % below the peak"],
+                         @[@"slice", @"Slice", @38, @"The ROI is measured on this slice in every frame"],
+                         @[@"peak", @"Peak", @58, @"Highest value of the curve shown"],
+                         @[@"ttp", @"Time to peak", @78, @"Time from the first frame to the peak"],
+                         @[@"washin", @"Wash-in /s", @68, @"Steepest rise of the curve shown"],
+                         @[@"washout", @"Wash-out %", @72, @"Fall from the peak to the last frame"],
+                         @[@"auc", @"Area", @60, @"Area under the curve shown"]];
     for (NSArray *c in columns) {
         NSTableColumn *col = [[[NSTableColumn alloc] initWithIdentifier:[c objectAtIndex:0]] autorelease];
         [[col headerCell] setStringValue:[c objectAtIndex:1]];
         [col setWidth:[[c objectAtIndex:2] doubleValue]];
+        [col setHeaderToolTip:[c objectAtIndex:3]];
+        if ([[c objectAtIndex:0] isEqualToString:@"name"]) {
+            [col setMinWidth:60];
+        }
         if ([[c objectAtIndex:0] isEqualToString:@"show"]) {
             NSButtonCell *check = [[[NSButtonCell alloc] init] autorelease];
             [check setButtonType:NSButtonTypeSwitch];
@@ -167,15 +182,22 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
                 [[col dataCell] setAlignment:NSTextAlignmentRight];
             [col setEditable:NO];
         }
+        if ([[c objectAtIndex:0] isEqualToString:@"shape"])
+            [[col dataCell] setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize] weight:NSFontWeightSemibold]];
         [_table addTableColumn:col];
     }
     NSScrollView *scroll = [[[NSScrollView alloc] init] autorelease];
     [scroll setDocumentView:_table];
     [scroll setHasVerticalScroller:YES];
+    [scroll setHasHorizontalScroller:YES];
+    [scroll setAutohidesScrollers:YES];
     [scroll setBorderType:NSBezelBorder];
-    [[scroll heightAnchor] constraintEqualToConstant:150].active = YES;
+    [[scroll heightAnchor] constraintEqualToConstant:112].active = YES;   // header and 4 ROIs
+    [[scroll contentView] setPostsFrameChangedNotifications:YES];   // also when the scroll bar comes or goes
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(tableAreaResized:)
+                                                 name:NSViewFrameDidChangeNotification object:[scroll contentView]];
 
-    NSTextField *note = [NSTextField wrappingLabelWithString:@"Each ROI is measured on its own slice in every frame. Peak, wash-in, wash-out and area use the curve shown; wash-out is the fall from the peak to the last frame. Shape: persistent (still rising at the end), plateau (within 10 % of the peak), wash-out (more than 10 % below the peak)."];
+    NSTextField *note = [NSTextField wrappingLabelWithString:@"Shape: persistent = still rising at the end; plateau = within 10 % of the peak; wash-out = more than 10 % below it."];
     [note setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize] - 1]];
     [note setTextColor:[NSColor secondaryLabelColor]];
 
@@ -414,6 +436,20 @@ static NSTextField *UMMPCurvesLabel(NSString *text)
 }
 
 #pragma mark - Table
+
+- (void)tableAreaResized:(NSNotification *)note
+{
+    // The ROI column takes the width the others leave; below its minimum the table scrolls sideways.
+    CGFloat rest = [[note object] bounds].size.width;
+    NSTableColumn *name = nil;
+    for (NSTableColumn *col in [_table tableColumns]) {
+        rest -= [_table intercellSpacing].width;
+        if ([[col identifier] isEqualToString:@"name"]) name = col;
+        else rest -= [col width];
+    }
+    rest = MAX(rest, [name minWidth]);
+    if (fabs(rest - [name width]) >= 0.5) [name setWidth:rest];
+}
 
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView
 {

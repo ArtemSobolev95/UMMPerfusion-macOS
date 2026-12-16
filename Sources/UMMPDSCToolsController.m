@@ -91,7 +91,6 @@ static int UMMPCompareFloats(const void *a, const void *b)
         [self buildInterface];
         [self loadSettings];
         [panel center];
-        [panel setFrameAutosaveName:@"UMMPDSCToolsWindow"];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(viewerWillClose:)
                                                      name:OsirixCloseViewerNotification object:nil];
     }

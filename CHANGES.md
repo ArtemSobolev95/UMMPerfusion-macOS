@@ -111,6 +111,14 @@ per-curve show/hide; CSV export; follows ROI changes. Floats above the viewers.
   AIF import, Philips multiframe timing: compiled, not run since the port (see TESTING.md).
 - Code clean-up of the original (dead shuttle-mode and 32-bit code, manual memory management).
 
+## 1.5.3.2-port.12
+
+- Compact window: Time Curves, Parameters and ΔT1 open at 640 × 430–460 points instead of the last
+  size of the separate windows of port.9 and earlier (often the whole screen). Parameters and ΔT1
+  scroll. A size you give a tab by dragging the window edge is remembered, also after a restart.
+- Time Curves: the **Shape** column is next to the ROI name and always visible (it was the last column,
+  beyond the edge of the table). Narrower columns; explanations are tooltips of the column headers.
+
 ## 1.5.3.2-port.11
 
 - Fixed: IsiX quit when UMMPerfusion was opened on a series whose Manufacturer (0008,0070) was not one
